@@ -34,3 +34,30 @@ npm run dev
 8つの[DBマイグレーション](supabase/README.md)を順に適用すると、入出庫・履歴の訂正と取消・在庫下限値の変更・利用停止、管理対象の追加・再開をCommand RPCで保存できます。管理者は指定数量の合算倍率・通知、欠品予測、溶媒マスタ・設定を画面で確認でき、全体管理者は法令値と限定設定を監査付きで変更できます。[共有アドレス向けメール通知](docs/指定数量メール通知設計案.md)の送信機能は初期状態で無効です。実Supabase環境へのマイグレーション適用とAuth・Data APIでの通し確認は未実施です。画面確認用データによる予測は実データの計算結果ではありません。残りの工程は [実装タスク一覧](docs/実装タスク一覧.html) を参照してください。
 
 `supabase/setup.sql` は旧デモ向けであり、上記の基礎マイグレーションを適用するDBへ投入しません。詳細は [supabase/README.md](supabase/README.md) を参照してください。
+
+## ローカル検証
+
+変更した機能に合わせて、既存の検証スクリプトをまとめて実行できます。
+
+```bash
+python3 scripts/verify.py auth
+python3 scripts/verify.py inventory
+python3 scripts/verify.py mail
+```
+
+| 対象 | 検証内容 |
+| --- | --- |
+| `auth` | 共有アカウントIDでのログイン、Supabase SDKとの接続処理、ログインアクションを合成データで確認 |
+| `inventory` | 一時PostgreSQLでスキーマ、在庫操作のRPC、認可、監査を確認 |
+| `mail` | メールworkerとGoogle Apps Scriptの模擬送信を確認 |
+
+`auth` はNode.jsと `npm ci` で入る依存パッケージが必要です。`mail` にはNode.jsが必要です。
+`inventory` には `initdb`、`pg_ctl`、`psql` が必要です。必要に応じて `PG_BIN_DIR` で場所を指定できます。
+各コマンドの結果を表示します。失敗や依存コマンドの不足で未実行になった検証がある場合、終了コードは非ゼロになります。
+
+出庫データ収集の検証スクリプトが揃っているブランチでは、
+`python3 scripts/verify.py usage` でTypeScript側とDB側を検証できます。TypeScriptを直接読み込む検証（`usage` や認証のリダイレクト・セッションなど）には Node.js 22.18 以降が必要です。
+
+`python3 scripts/verify.py auth --dry-run` で実行予定のコマンドを表示できます。
+`python3 scripts/verify.py --changed --dry-run` は、ステージ済み・未ステージの差分と未追跡ファイルから候補を表示します。
+「要確認」が出た場合は、変更内容から実行する検証を判断してください。
