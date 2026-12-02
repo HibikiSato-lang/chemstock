@@ -47,3 +47,7 @@ next-env.d.ts
 # Python verification artifacts
 __pycache__/
 *.pyc
+
+# Per-environment Apps Script target and local OAuth credentials
+.clasp.json
+.clasprc*.json

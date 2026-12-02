@@ -104,3 +104,25 @@ update private.email_notification_config
 ```
 
 停止するときは`enabled=false`にします。既に送信中の要求は停止前に送信サービスへ渡る可能性があります。結果不明の案件は自動再送しないため、通知一覧の「要確認」と選んだ送信元アカウントの送信履歴を照合してください。
+
+### 指定数量への接近通知とGASのリリース
+
+20261202000000 のマイグレーションは設定中の警告倍率を下から跨いだときに接近通知を記録します。1倍へ直接到達したときは到達通知だけを記録し、警告倍率を下回るまで接近の再通知を抑制します。設定変更時と導入時は現在庫を起点にします。GAS経路では対応版の事前確認後に接近も配送します。旧GASとGraphは到達通知のみ取得します。
+
+GASの正本はこのリポジトリの `functions/send-notification-emails/google-apps-script/Code.gs` です。GitHubのPRでは模擬送信と一時DBを検証します。公開は手元で実行します。
+
+1. 専用アカウントのApps Script APIを有効化し、運用対象のスタンドアロンプロジェクトを用意します。既存プロジェクトを使用するときは最初に別の空ディレクトリへ取得し、ソースと権限設定を比較してください。clasp pushはプロジェクト内容を置き換えます。
+2. リポジトリルートで `npm ci` と `npx clasp login` を実行します。下記のディレクトリで `.clasp.json.example` を `.clasp.json` にコピーし、対象のScript IDを入力します。ローカルOAuthと環境設定はGitの対象外です。
+3. 初回は同期後、上記のScript Propertiesと実行者・公開範囲を確認してWebアプリを作成し、専用アカウントで権限を承認します。開発用と本番用のプロジェクト・固定宛先を分けます。
+4. 更新時は以下を使用します。版番号は create-version の出力を使い、既存デプロイIDを指定して /exec URL を維持します。
+
+```sh
+cd supabase/functions/send-notification-emails/google-apps-script
+npx clasp show-file-status
+npx clasp push
+npx clasp list-deployments
+npx clasp create-version "ChemStock <Git SHA>"
+npx clasp update-deployment "<deployment-id>" -V "<version-number>"
+```
+
+展開順はGAS、DBマイグレーション、Edge Functionです。既存ワーカーは1引数RPCを使い続けます。旧GASに戻す場合は同じIDで旧版を指定し、送信結果不明の配送は管理者が通知IDで確認します。本番でメールを有効化する前に開発環境で実受信を確認してください。

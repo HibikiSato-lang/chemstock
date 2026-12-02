@@ -128,7 +128,11 @@ export async function handleWorkerRequest(request, env, fetchImpl = fetch) {
 
   let jobs;
   try {
-    jobs = await rpc(fetchImpl, env, "email_worker_claim", { p_limit: 3 });
+    const claim = { p_limit: 3 };
+    if (provider === "gmail_apps_script" && scriptStatus.supportsApproaching === true) {
+      claim.p_include_approaching = true;
+    }
+    jobs = await rpc(fetchImpl, env, "email_worker_claim", claim);
     if (!Array.isArray(jobs)) throw new Error("INVALID_CLAIM_RESULT");
   } catch {
     return response(503, { error: "DATABASE_UNAVAILABLE" });
@@ -165,6 +169,7 @@ export async function handleWorkerRequest(request, env, fetchImpl = fetch) {
           action: "send", deliveryId: job.id, notificationId: job.notificationId,
           senderEmail: job.senderEmail, recipientEmail: job.recipientEmail,
           eventRatio: job.eventRatio, eventAt: job.eventAt,
+          eventType: job.eventType, warningRatio: job.warningRatio,
         });
         accepted = sent.accepted === true &&
           sent.senderEmail?.toLowerCase() === job.senderEmail.toLowerCase() &&

@@ -175,6 +175,28 @@ test("the dedicated Gmail route records a fixed-account send", async () => {
   assert.equal(calls.filter((call) => call.url === gmailEnv.GMAIL_SCRIPT_URL).length, 2);
 });
 
+test("a capable GAS receives the exact approaching event claimed by the worker", async () => {
+  const result = await handleWorkerRequest(request(), gmailEnv, async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (url.endsWith("/email_worker_claim")) {
+      assert.equal(body.p_include_approaching, true);
+      return Response.json([{ ...gmailJob, eventType: "designated_quantity_approaching",
+        eventRatio: "0.9996", warningRatio: "0.8" }]);
+    }
+    if (url.endsWith("/email_worker_accept")) return Response.json(true);
+    assert.equal(url, gmailEnv.GMAIL_SCRIPT_URL);
+    const addresses = { senderEmail: gmailJob.senderEmail, recipientEmail: gmailJob.recipientEmail };
+    if (body.action === "check") {
+      return Response.json({ ...addresses, ready: true, supportsApproaching: true });
+    }
+    assert.equal(body.eventType, "designated_quantity_approaching");
+    assert.equal(body.eventRatio, "0.9996");
+    assert.equal(body.warningRatio, "0.8");
+    return Response.json({ ...addresses, accepted: true });
+  });
+  assert.equal((await result.json()).accepted, 1);
+});
+
 test("an uncertain Gmail script response is never retried automatically", async () => {
   const calls = [];
   const result = await handleWorkerRequest(request(), gmailEnv, async (url, options) => {

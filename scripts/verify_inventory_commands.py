@@ -80,6 +80,8 @@ def main() -> None:
                    '00000000-0000-0000-0000-000000000301', 0, 0, now() - interval '2 days');
             """)
 
+            run(base + ["-f", str(ROOT / "scripts/verify_designated_warning.sql")])
+
             def command(actor: str, operation: str, target: str, payload: dict,
                         key_suffix: int) -> dict:
                 key = f"00000000-0000-0000-0000-{key_suffix:012d}"

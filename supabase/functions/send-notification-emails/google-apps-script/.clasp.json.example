@@ -1,0 +1,5 @@
+{
+  "scriptId": "<target-script-id>",
+  "rootDir": ".",
+  "scriptExtensions": [".gs"]
+}

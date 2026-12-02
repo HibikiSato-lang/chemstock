@@ -1,0 +1,23 @@
+name: Notification email
+on:
+  pull_request:
+    paths:
+      - 'supabase/functions/send-notification-emails/**'
+      - 'supabase/migrations/**'
+      - 'scripts/verify_*'
+      - '.github/workflows/notification-email.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/verify_email_worker.mjs scripts/verify_google_mail_script.mjs
+      - name: Verify migrations and notification boundaries on temporary PostgreSQL
+        run: |
+          export PG_BIN_DIR="$(pg_config --bindir)"
+          python3 scripts/verify_inventory_commands.py

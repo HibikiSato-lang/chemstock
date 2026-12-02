@@ -42,7 +42,7 @@ test("the script rejects missing token before reading sender details", () => {
 test("the script preflight confirms the actual owner address", () => {
   const call = script();
   assert.deepEqual(call({ action: "check", token: valid.token }), {
-    ready: true, senderEmail: valid.senderEmail, recipientEmail: valid.recipientEmail,
+    ready: true, supportsApproaching: true, senderEmail: valid.senderEmail, recipientEmail: valid.recipientEmail,
   });
   assert.equal(script("wrong@gmail.com")({ action: "check", token: valid.token }).errorCode,
     "NOT_CONFIGURED");
@@ -65,4 +65,17 @@ test("only the configured recipient receives a valid alert", () => {
 test("a mail service failure is reported as an unknown outcome", () => {
   const call = script(valid.senderEmail, () => { throw new Error("mail failed"); });
   assert.equal(call(valid).errorCode, "SEND_RESULT_UNKNOWN");
+});
+
+test("approach preserves the side of the threshold and rejects unknown event types", () => {
+  const messages = [];
+  const call = script(valid.senderEmail, (...args) => messages.push(args));
+  const alert = { ...valid, eventType: "designated_quantity_approaching",
+    eventRatio: "0.9996", warningRatio: "0.8" };
+  assert.equal(call(alert).accepted, true);
+  assert.match(messages[0][1], /接近/);
+  assert.match(messages[0][2], /0\.9996 倍/);
+  assert.equal(call({ ...alert, eventRatio: "1" }).accepted, false);
+  assert.equal(call({ ...alert, eventType: "unexpected" }).accepted, false);
+  assert.equal(messages.length, 1);
 });
